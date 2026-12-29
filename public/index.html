@@ -1,0 +1,1297 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Димастуб</title>
+<style>
+  :root{ --bg:#0f0f0f; --panel:#181818; --line:#272727; --text:#f1f1f1;
+         --muted:#aaa; --accent:#3ea6ff; --red:#e60000; --pill:#272727; }
+  *{ box-sizing:border-box; }
+  body{ margin:0; background:var(--bg); color:var(--text);
+        font-family:Roboto,system-ui,-apple-system,"Segoe UI",sans-serif; }
+  a{ color:inherit; text-decoration:none; }
+
+  header{ position:sticky; top:0; z-index:30; display:flex; align-items:center;
+          gap:16px; padding:8px 16px; background:var(--bg);
+          border-bottom:1px solid var(--line); }
+  .burger{ background:none; border:none; color:var(--text); cursor:pointer;
+           padding:8px; border-radius:50%; display:grid; place-items:center; }
+  .burger:hover{ background:#272727; }
+  .burger svg{ width:24px; height:24px; }
+  .logo{ display:flex; align-items:center; gap:8px; font-weight:700; font-size:18px; white-space:nowrap; }
+  .logo svg{ width:30px; height:30px; }
+  .logo .ru{ font-size:10px; color:var(--muted); font-weight:500; margin-left:2px;
+             align-self:flex-start; margin-top:2px; }
+  .search{ flex:1; display:flex; max-width:600px; margin:0 auto; }
+  .search input{ flex:1; background:#121212; border:1px solid var(--line);
+                 border-right:none; color:var(--text); padding:10px 16px;
+                 border-radius:20px 0 0 20px; outline:none; font-size:15px; }
+  .search input:focus{ border-color:var(--accent); }
+  .search button{ background:#222; border:1px solid var(--line); color:var(--text);
+                  padding:0 18px; border-radius:0 20px 20px 0; cursor:pointer; }
+  .search button:hover{ background:#303030; }
+
+  .auth{ display:flex; align-items:center; gap:8px; flex:none; }
+  .auth-btn{ background:none; border:1px solid var(--accent); color:var(--accent);
+             padding:8px 16px; border-radius:20px; cursor:pointer; font-size:14px;
+             font-weight:500; white-space:nowrap; }
+  .auth-btn:hover{ background:rgba(62,166,255,.1); }
+  .user-chip{ position:relative; display:flex; align-items:center; gap:8px;
+              cursor:pointer; padding:4px 12px 4px 4px; border-radius:20px; background:#272727; }
+  .user-chip:hover{ background:#333; }
+  .user-chip .av{ width:32px; height:32px; border-radius:50%; display:grid;
+                  place-items:center; font-weight:700; color:#fff; font-size:14px; overflow:hidden; }
+  .user-chip .name{ font-size:14px; font-weight:500; }
+  .user-menu{ position:absolute; right:0; top:calc(100% + 8px); min-width:210px;
+              background:#282828; border:1px solid var(--line); border-radius:10px;
+              padding:6px; display:none; flex-direction:column; gap:2px;
+              box-shadow:0 8px 24px rgba(0,0,0,.5); z-index:50; }
+  .user-menu.open{ display:flex; }
+  .user-menu button{ background:none; border:none; color:var(--text); text-align:left;
+                     padding:10px 12px; border-radius:6px; cursor:pointer; font-size:14px; }
+  .user-menu button:hover{ background:#3a3a3a; }
+  .user-menu .info{ padding:8px 12px; color:var(--muted); font-size:12px;
+                    border-bottom:1px solid var(--line); margin-bottom:4px; line-height:1.5; }
+  .user-menu .info b{ color:var(--text); font-size:13px; }
+
+  .layout{ display:grid; grid-template-columns:240px 1fr; min-height:calc(100vh - 57px); }
+  aside{ padding:12px 12px; overflow-y:auto; }
+  aside.collapsed{ display:none; }
+  main{ padding:24px; }
+  @media (max-width:900px){
+    .layout{ grid-template-columns:1fr; }
+    aside{ position:fixed; left:0; top:57px; bottom:0; width:260px; background:var(--bg);
+           z-index:40; border-right:1px solid var(--line); display:none; }
+    aside.mobile-open{ display:block; }
+    main{ padding:16px; }
+  }
+
+  .side-nav{ display:flex; flex-direction:column; gap:2px; }
+  .side-link{ display:flex; align-items:center; gap:20px; padding:9px 12px;
+              border-radius:10px; font-size:14px; cursor:pointer; user-select:none; }
+  .side-link:hover{ background:#222; }
+  .side-link.active{ background:var(--pill); font-weight:600; }
+  .side-link .ico{ width:24px; height:24px; flex:none; display:grid; place-items:center; }
+  .side-link .ico svg{ width:22px; height:22px; }
+  .side-link .chev{ margin-left:auto; width:16px; height:16px; opacity:.85; transition:transform .15s; }
+  .side-link.open .chev{ transform:rotate(180deg); }
+  .side-link.subs-pill{ background:#272727; }
+  .side-link.subs-pill:hover{ background:#333; }
+  .side-sub-wrap{ position:relative; margin:4px 0 4px 24px; padding-left:16px; }
+  .side-sub-wrap::before{ content:''; position:absolute; left:0; top:0; bottom:0; width:1px; background:#3f3f3f; }
+  .side-sub{ display:flex; align-items:center; gap:16px; padding:8px 10px; border-radius:8px;
+             font-size:14px; cursor:pointer; color:var(--text); }
+  .side-sub:hover{ background:#222; }
+  .side-sub.active{ background:var(--pill); font-weight:600; }
+  .side-sub .ico{ width:24px; height:24px; flex:none; display:grid; place-items:center; }
+  .side-sub .ico svg{ width:22px; height:22px; }
+  .ico-red{ color:var(--red); }
+  .side-nested{ display:none; flex-direction:column; gap:2px; margin-top:2px; }
+  .side-nested.open{ display:flex; }
+
+  .grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:22px 16px; }
+  .card{ display:block; }
+  .thumb{ position:relative; aspect-ratio:16/9; border-radius:12px; overflow:hidden;
+          display:grid; place-items:center; background:#222; }
+  .thumb img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .thumb .play{ position:absolute; font-size:34px; color:#fff; opacity:0;
+                transition:opacity .15s; text-shadow:0 2px 12px rgba(0,0,0,.7); pointer-events:none; }
+  .card:hover .thumb .play{ opacity:.9; }
+  .thumb .dur{ position:absolute; right:8px; bottom:8px; background:rgba(0,0,0,.82);
+               padding:2px 6px; border-radius:4px; font-size:12px; color:#fff; }
+  .meta{ display:flex; gap:12px; margin-top:10px; }
+  .avatar{ width:36px; height:36px; border-radius:50%; flex:none; display:grid;
+           place-items:center; font-weight:700; color:#fff; font-size:15px; overflow:hidden; background:#333; }
+  .avatar img{ width:100%; height:100%; object-fit:cover; display:block; }
+  .title{ font-size:15px; font-weight:600; line-height:1.3;
+          display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; }
+  .sub{ font-size:13px; color:var(--muted); margin-top:3px; }
+
+  .page-head{ display:flex; align-items:center; justify-content:space-between;
+              margin-bottom:18px; gap:12px; flex-wrap:wrap; }
+  .page-head h2{ margin:0; font-size:22px; }
+  .page-head .actions-row{ display:flex; gap:8px; }
+  .page-head button{ background:#272727; border:none; color:var(--text);
+                     padding:8px 16px; border-radius:20px; cursor:pointer; font-size:13px; }
+  .page-head button:hover{ background:#3a3a3a; }
+  .badge{ display:inline-block; padding:2px 9px; background:rgba(62,166,255,.15);
+          color:var(--accent); border-radius:20px; font-size:13px; margin-left:8px; font-weight:500; }
+  .badge.red{ background:rgba(255,0,51,.15); color:#ff5c7a; }
+
+  .watch{ display:grid; grid-template-columns:1fr 340px; gap:24px; max-width:1400px; }
+  @media (max-width:1050px){ .watch{ grid-template-columns:1fr; } }
+  .player{ width:100%; aspect-ratio:16/9; background:#000; border-radius:12px;
+           overflow:hidden; position:relative; }
+  .player iframe{ width:100%; height:100%; border:0; display:block; }
+  .watch h1{ font-size:20px; margin:16px 0 8px; }
+  .channel-row{ display:flex; align-items:center; gap:12px; margin:12px 0; flex-wrap:wrap; }
+  .channel-row .avatar{ width:40px; height:40px; }
+  .channel-row .ch-name{ font-weight:600; font-size:15px; }
+  .channel-row .ch-subs{ color:var(--muted); font-size:13px; }
+  .sub-btn{ background:#f1f1f1; color:#0f0f0f; border:none; padding:9px 16px;
+            border-radius:20px; font-weight:600; cursor:pointer; font-size:14px; }
+  .sub-btn:hover{ background:#d9d9d9; }
+  .sub-btn.on{ background:#272727; color:var(--text); }
+  .actions{ display:flex; gap:10px; margin:14px 0; flex-wrap:wrap; }
+  .btn{ background:#272727; border:none; color:var(--text); padding:9px 16px;
+        border-radius:20px; cursor:pointer; font-size:14px; display:inline-flex;
+        align-items:center; gap:6px; }
+  .btn:hover{ background:#3a3a3a; }
+  .btn.on{ background:var(--accent); color:#0f0f0f; font-weight:600; }
+  .desc{ background:var(--panel); border-radius:12px; padding:14px; font-size:14px;
+         color:#ddd; line-height:1.5; margin-top:12px; white-space:pre-wrap; }
+  .rel{ display:flex; flex-direction:column; gap:10px; }
+  .rel .item{ display:flex; gap:10px; }
+  .rel .item .thumb{ width:160px; flex:none; border-radius:8px; }
+  .rel .item .thumb .play{ font-size:18px; }
+  .rel .title{ font-size:14px; }
+  .empty{ color:var(--muted); padding:40px 0; text-align:center; font-size:15px; }
+  .empty .btn{ margin-top:14px; }
+  .back{ display:inline-block; margin-bottom:14px; color:var(--accent); font-size:14px; }
+  .loading{ color:var(--muted); padding:40px 0; text-align:center; font-size:15px; }
+
+  .comments{ margin-top:22px; }
+  .comments h3{ font-size:17px; margin:0 0 14px; }
+  .comment{ display:flex; gap:12px; margin-bottom:16px; }
+  .comment .avatar{ width:36px; height:36px; font-size:14px; }
+  .comment .body{ flex:1; min-width:0; }
+  .comment .head{ font-size:13px; color:var(--muted); margin-bottom:3px; }
+  .comment .head b{ color:var(--text); font-size:13px; margin-right:6px; }
+  .comment .text{ font-size:14px; line-height:1.4; white-space:pre-wrap; word-break:break-word; }
+  .comment .del{ background:none; border:none; color:#ff5c5c; cursor:pointer; font-size:12px; margin-left:8px; }
+  .comment-form{ display:flex; flex-direction:column; gap:8px; margin:16px 0; padding:12px;
+                 background:var(--panel); border-radius:10px; }
+  .comment-form input{ background:#0f0f0f; border:1px solid var(--line);
+      color:var(--text); padding:9px 12px; border-radius:8px; outline:none; font-size:14px; font-family:inherit; }
+  .comment-form input:focus{ border-color:var(--accent); }
+  .comment-form .row{ display:flex; gap:8px; }
+  .comment-form .row input{ flex:1; }
+  .comment-form button{ background:var(--accent); color:#0f0f0f; border:none;
+      padding:9px 16px; border-radius:8px; font-weight:600; cursor:pointer; font-size:14px; }
+
+  .modal{ position:fixed; inset:0; background:rgba(0,0,0,.75); display:none;
+          align-items:center; justify-content:center; z-index:100; padding:16px; }
+  .modal.open{ display:flex; }
+  .modal-box{ background:#181818; border:1px solid var(--line); border-radius:14px;
+              width:100%; max-width:400px; padding:28px; position:relative; }
+  .modal-close{ position:absolute; top:12px; right:16px; background:none; border:none;
+                color:var(--muted); font-size:24px; cursor:pointer; line-height:1; }
+  .modal-close:hover{ color:#fff; }
+  .modal-box h2{ margin:0 0 4px; font-size:22px; }
+  .modal-box .hint{ color:var(--muted); font-size:13px; margin-bottom:20px; }
+  .form{ display:flex; flex-direction:column; gap:14px; }
+  .form label{ display:flex; flex-direction:column; gap:6px; font-size:13px; color:#ccc; }
+  .form input{ background:#0f0f0f; border:1px solid var(--line); color:var(--text);
+               padding:11px 14px; border-radius:8px; outline:none; font-size:15px; }
+  .form input:focus{ border-color:var(--accent); }
+  .form .submit{ background:var(--accent); color:#0f0f0f; border:none; font-weight:600;
+                 padding:12px; border-radius:8px; cursor:pointer; font-size:15px; }
+  .form .submit:hover{ filter:brightness(1.1); }
+  .form .submit:disabled{ opacity:.5; cursor:not-allowed; }
+  .err{ color:#ff5c5c; font-size:13px; min-height:18px; }
+  .switch{ text-align:center; font-size:13px; color:var(--muted); margin-top:16px; }
+  .switch a{ color:var(--accent); cursor:pointer; }
+
+  .admin-grid{ display:flex; flex-direction:column; gap:16px; }
+  .admin-card{ background:var(--panel); border:1px solid var(--line); border-radius:12px; padding:16px; }
+  .admin-card h3{ margin:0 0 4px; font-size:16px; }
+  .admin-card .src{ font-size:12px; color:var(--muted); margin-bottom:12px; word-break:break-all; }
+  .admin-fields{ display:grid; grid-template-columns:repeat(auto-fit,minmax(160px,1fr)); gap:12px; margin-bottom:12px; }
+  .admin-field label{ display:block; font-size:12px; color:var(--muted); margin-bottom:4px; }
+  .admin-field input{ width:100%; background:#0f0f0f; border:1px solid var(--line);
+                      color:var(--text); padding:8px 10px; border-radius:8px; outline:none; font-size:14px; }
+  .admin-field input:focus{ border-color:var(--accent); }
+  .admin-actions{ display:flex; gap:8px; flex-wrap:wrap; }
+  .admin-actions button{ background:#272727; border:none; color:var(--text);
+      padding:8px 14px; border-radius:8px; cursor:pointer; font-size:13px; }
+  .admin-actions button.primary{ background:var(--accent); color:#0f0f0f; font-weight:600; }
+  .admin-actions button.danger{ background:rgba(255,92,92,.15); color:#ff5c5c; }
+
+  .toast{ position:fixed; left:50%; bottom:28px; transform:translateX(-50%) translateY(20px);
+          background:#282828; color:var(--text); padding:12px 18px; border-radius:10px;
+          border:1px solid var(--line); font-size:14px; box-shadow:0 8px 24px rgba(0,0,0,.5);
+          opacity:0; pointer-events:none; transition:all .2s; z-index:200; max-width:90vw;
+          word-break:break-all; display:flex; gap:12px; align-items:center; }
+  .toast.show{ opacity:1; transform:translateX(-50%) translateY(0); pointer-events:auto; }
+  .toast a{ color:var(--accent); font-weight:600; white-space:nowrap; }
+</style>
+</head>
+<body>
+
+<header>
+  <button class="burger" id="burger" aria-label="Меню">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 6h18M3 12h18M3 18h18"/></svg>
+  </button>
+  <a class="logo" href="#">
+    <svg viewBox="0 0 24 24"><rect width="24" height="24" rx="6" fill="#e60000"/><path d="M10 8l6 4-6 4z" fill="#fff"/></svg>
+    <span>Димастуб</span><span class="ru">RU</span>
+  </a>
+  <form class="search" id="searchForm">
+    <input id="searchInput" type="search" placeholder="Поиск по Rutube">
+    <button type="submit" aria-label="Найти">
+      <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2">
+        <circle cx="11" cy="11" r="7"/><path d="M20 20l-3.5-3.5"/>
+      </svg>
+    </button>
+  </form>
+  <div class="auth" id="authZone"></div>
+</header>
+
+<div class="layout">
+  <aside id="sidebar">
+    <nav class="side-nav" id="sideNav"></nav>
+  </aside>
+  <main id="app"></main>
+</div>
+
+<div class="modal" id="authModal">
+  <div class="modal-box">
+    <button class="modal-close" id="modalClose">×</button>
+    <h2 id="modalTitle">Вход</h2>
+    <div class="hint" id="modalHint">Войди в свой аккаунт Димастуба</div>
+    <form class="form" id="authForm">
+      <label>Логин
+        <input type="text" id="fLogin" autocomplete="username" required minlength="3" maxlength="20">
+      </label>
+      <label>Пароль
+        <input type="password" id="fPass" autocomplete="current-password" required minlength="4">
+      </label>
+      <div class="err" id="fErr"></div>
+      <button type="submit" class="submit" id="fSubmit">Войти</button>
+    </form>
+    <div class="switch">
+      <span id="switchText">Нет аккаунта?</span>
+      <a id="switchLink">Зарегистрироваться</a>
+    </div>
+  </div>
+</div>
+
+<div class="toast" id="toast"></div>
+
+<script>
+/* =========================================================
+   КОНФИГ
+   ========================================================= */
+const ADMIN_LOGIN = 'treyz';
+
+const state = {
+  query: '',
+  list: [],               // текущий список видео (для рендера)
+  loading: false,
+  sideOpen: { you:false, subs:false, more:true },
+};
+const app = document.getElementById('app');
+
+/* =========================================================
+   ХРАНИЛИЩА
+   ========================================================= */
+const DB_KEY   = 'dimastub_users_v1';
+const SESS_KEY = 'dimastub_session_v1';
+const DATA_KEY = 'dimastub_userdata_v1';
+const ADM_KEY  = 'dimastub_admin_v1';
+const CMT_KEY  = 'dimastub_comments_v1';
+
+function loadJSON(key, def){ try { return JSON.parse(localStorage.getItem(key)) ?? def; } catch { return def; } }
+function saveJSON(key, val){ localStorage.setItem(key, JSON.stringify(val)); }
+
+const loadUsers  = () => loadJSON(DB_KEY, {});
+const saveUsers  = u => saveJSON(DB_KEY, u);
+const getSession = () => loadJSON(SESS_KEY, null);
+const setSession = s => s ? saveJSON(SESS_KEY, s) : localStorage.removeItem(SESS_KEY);
+
+function loadAllData(){ return loadJSON(DATA_KEY, {}); }
+function saveAllData(d){ saveJSON(DATA_KEY, d); }
+function getUserData(login){
+  const all = loadAllData();
+  if (!all[login]) all[login] = { likes:{}, later:{}, history:[], subs:{} };
+  if (!all[login].subs) all[login].subs = {};
+  return all[login];
+}
+function saveUserData(login, data){ const all = loadAllData(); all[login] = data; saveAllData(all); }
+
+const loadAdmin    = () => loadJSON(ADM_KEY, { videos:{}, channels:{} });
+const saveAdmin    = d => saveJSON(ADM_KEY, d);
+const loadComments = () => loadJSON(CMT_KEY, {});
+const saveComments = d => saveJSON(CMT_KEY, d);
+
+async function hashPass(str){
+  const buf = new TextEncoder().encode(str);
+  const hash = await crypto.subtle.digest('SHA-256', buf);
+  return [...new Uint8Array(hash)].map(b => b.toString(16).padStart(2,'0')).join('');
+}
+function currentUser(){
+  const s = getSession(); if (!s) return null;
+  const users = loadUsers();
+  return users[s.login] ? { login: s.login } : null;
+}
+function isAdmin(user){ return user && user.login.toLowerCase() === ADMIN_LOGIN; }
+
+/* =========================================================
+   API К ПРОКСИ
+   ========================================================= */
+async function apiGet(path){
+  const r = await fetch(path);
+  if (!r.ok) throw new Error('HTTP ' + r.status);
+  return r.json();
+}
+
+function extractList(j){
+  if (!j) return [];
+  if (Array.isArray(j)) return j;
+  if (Array.isArray(j.results)) return j.results;
+  if (Array.isArray(j.videos))  return j.videos;
+  if (Array.isArray(j.items))   return j.items;
+  return [];
+}
+
+function formatDuration(sec){
+  if (!sec || isNaN(sec)) return '';
+  const s = Math.floor(sec);
+  const h = Math.floor(s/3600), m = Math.floor((s%3600)/60), ss = s % 60;
+  if (h) return `${h}:${String(m).padStart(2,'0')}:${String(ss).padStart(2,'0')}`;
+  return `${m}:${String(ss).padStart(2,'0')}`;
+}
+
+function formatApiDate(ts){
+  if (!ts) return '';
+  try {
+    const d = new Date(ts);
+    if (isNaN(d)) return '';
+    const diff = (Date.now() - d.getTime()) / 1000 / 86400;
+    if (diff < 1)   return 'сегодня';
+    if (diff < 7)   return `${Math.floor(diff)} дн назад`;
+    if (diff < 30)  return `${Math.floor(diff/7)} нед назад`;
+    if (diff < 365) return `${Math.floor(diff/30)} мес назад`;
+    return `${Math.floor(diff/365)} г назад`;
+  } catch { return ''; }
+}
+
+function normalizeVideo(item){
+  if (!item || !item.id) return null;
+  const id = String(item.id);
+  const ch = item.author || {};
+  const thumb = item.thumbnail_url || `/api/video/${id}/thumbnail/`;
+  return {
+    id,
+    title:         item.title || 'Без названия',
+    channel:       ch.name || 'Канал',
+    channelAvatar: ch.avatar_url || null,
+    views:         item.view_count || item.views || 0,
+    date:          formatApiDate(item.created_ts),
+    duration:      formatDuration(item.duration),
+    desc:          item.description || '',
+    thumb,
+  };
+}
+async function fetchPopular() {
+  const themes = ['музыка', 'фильмы', 'игры', 'новинки'];
+  const all = [];
+
+  for (const theme of themes) {
+    try {
+      const j = await apiGet(`/api/search/video/?query=${encodeURIComponent(theme)}&limit=10`);
+      const items = extractList(j);
+      all.push(...items.map(normalizeVideo).filter(Boolean));
+    } catch (e) {
+      console.warn('Не удалось загрузить тему:', theme, e);
+    }
+  }
+
+  // Убираем дубликаты по id
+  const seen = new Set();
+  return all.filter(v => {
+    if (seen.has(v.id)) return false;
+    seen.add(v.id);
+    return true;
+  });
+}
+async function fetchCategory(slug){
+  const map = {
+    music:'music', kids:'kids', films:'films',
+    live:'live', games:'games',
+    trending:null, labs:null, sponsor:null, shorts:null,
+  };
+  const realSlug = slug in map ? map[slug] : slug;
+
+  if (!realSlug){
+    return fetchPopular();
+  }
+  try {
+    const j = await apiGet(`/api/video/category/${realSlug}/?limit=24`);
+    const items = extractList(j);
+    return items.map(normalizeVideo).filter(Boolean);
+  } catch {
+    return fetchPopular();
+  }
+}
+
+async function fetchSearch(q){
+  const j = await apiGet(`/api/search/video/?query=${encodeURIComponent(q)}&limit=24`);
+  return extractList(j).map(normalizeVideo).filter(Boolean);
+}
+
+async function getVideoById(id){
+  if (state.list){
+    const found = state.list.find(x => x.id === id);
+    if (found) return found;
+  }
+  try {
+    const j = await apiGet(`/api/video/${id}/`);
+    return normalizeVideo(j);
+  } catch { return null; }
+}
+
+/* =========================================================
+   СЧЁТЧИКИ (админ-оверрайды)
+   ========================================================= */
+function vkey(v){ return 'rutube:' + v.id; }
+function baseLikes(v){ return Math.floor((v.views||0) / 50); }
+function effectiveLikes(v, userLiked){
+  const ov = (loadAdmin().videos||{})[vkey(v)];
+  const base = ov && typeof ov.likes === 'number' ? ov.likes : baseLikes(v);
+  return Math.max(0, base + (userLiked ? 1 : 0));
+}
+function baseSubs(v){ return Math.floor((v.views||0) / 25) + 12000; }
+function effectiveSubs(channelName, sampleVideo){
+  const adm = loadAdmin();
+  if (adm.channels[channelName] && typeof adm.channels[channelName].subs === 'number')
+    return adm.channels[channelName].subs;
+  if (sampleVideo){
+    const ov = adm.videos[vkey(sampleVideo)];
+    if (ov && typeof ov.subs === 'number') return ov.subs;
+  }
+  return sampleVideo ? baseSubs(sampleVideo) : 10000;
+}
+function commentsFor(v){ return loadComments()[vkey(v)] || []; }
+function effectiveCommentsCount(v){
+  const ov = (loadAdmin().videos||{})[vkey(v)];
+  if (ov && typeof ov.commentsCount === 'number') return ov.commentsCount;
+  return commentsFor(v).length;
+}
+
+/* =========================================================
+   УТИЛИТЫ
+   ========================================================= */
+const esc = s => String(s).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function fmtNum(n){ return Number(n).toLocaleString('ru-RU'); }
+function fmtViews(n){
+  n = n || 0;
+  if (n >= 1e9) return (n/1e9).toFixed(1).replace('.', ',') + ' млрд просмотров';
+  if (n >= 1e6) return (n/1e6).toFixed(0) + ' млн просмотров';
+  if (n >= 1e3) return Math.round(n/1e3) + ' тыс. просмотров';
+  return n + ' просмотров';
+}
+function fmtSubs(n){
+  n = n || 0;
+  if (n >= 1e6) return (n/1e6).toFixed(1).replace('.', ',') + ' млн подписчиков';
+  if (n >= 1e3) return (n/1e3).toFixed(0) + ' тыс. подписчиков';
+  return n + ' подписчиков';
+}
+const colorFromId = id => {
+  let h = 0; for (const c of String(id)) h = (h*31 + c.charCodeAt(0)) % 360;
+  return `hsl(${h},60%,45%)`;
+};
+function relTime(ts){
+  const d = Date.now() - ts, m = Math.floor(d/60000);
+  if (m < 1) return 'только что';
+  if (m < 60) return `${m} мин назад`;
+  const h = Math.floor(m/60);
+  if (h < 24) return `${h} ч назад`;
+  const days = Math.floor(h/24);
+  if (days < 30) return `${days} дн назад`;
+  return new Date(ts).toLocaleDateString('ru-RU');
+}
+
+function avatarHtml(name, url, size){
+  const inner = url
+    ? `<img src="${esc(url)}" alt="${esc(name)}" onerror="this.remove()">`
+    : esc((name[0] || '?').toUpperCase());
+  const style = `background:${colorFromId(name)}${size ? `;width:${size}px;height:${size}px` : ''}`;
+  return `<div class="avatar" style="${style}">${inner}</div>`;
+}
+
+function thumbHtml(v){
+  return `<div class="thumb">
+    <img src="${esc(v.thumb)}" alt="${esc(v.title)}" loading="lazy" onerror="this.style.display='none'">
+    ${v.duration ? `<span class="dur">${esc(v.duration)}</span>` : ''}
+    <span class="play">▶</span>
+  </div>`;
+}
+
+function cardHtml(v, extra){
+  return `<a class="card" href="#watch=rutube:${esc(v.id)}">
+    ${thumbHtml(v)}
+    <div class="meta">
+      ${avatarHtml(v.channel, v.channelAvatar)}
+      <div>
+        <div class="title">${esc(v.title)}</div>
+        <div class="sub">${esc(v.channel)}</div>
+        <div class="sub">${extra || (fmtViews(v.views) + (v.date ? ' · ' + esc(v.date) : ''))}</div>
+      </div>
+    </div>
+  </a>`;
+}
+
+function officialUrl(v){
+  return `https://rutube.ru/video/${v.id}/`;
+}
+
+/* =========================================================
+   ТОСТ
+   ========================================================= */
+let toastTimer = null;
+function showToast(html, link){
+  const t = document.getElementById('toast');
+  t.innerHTML = esc(html) + (link ? ` <a href="${esc(link)}" target="_blank" rel="noopener">Открыть</a>` : '');
+  t.classList.add('show'); clearTimeout(toastTimer);
+  toastTimer = setTimeout(() => t.classList.remove('show'), 3500);
+}
+async function copyText(text){
+  try { await navigator.clipboard.writeText(text); return true; }
+  catch {
+    const ta = document.createElement('textarea');
+    ta.value = text; ta.style.position='fixed'; ta.style.opacity='0';
+    document.body.appendChild(ta); ta.select();
+    let ok = false; try { ok = document.execCommand('copy'); } catch {}
+    ta.remove(); return ok;
+  }
+}
+
+/* =========================================================
+   АВТОРИЗАЦИЯ В ШАПКЕ
+   ========================================================= */
+function renderAuthZone(){
+  const zone = document.getElementById('authZone');
+  const user = currentUser();
+  if (!user){
+    zone.innerHTML = `<button class="auth-btn" id="openAuth">Войти</button>`;
+    document.getElementById('openAuth').onclick = () => openModal('login');
+    return;
+  }
+  const d = getUserData(user.login);
+  const likes = Object.keys(d.likes||{}).length;
+  const later = Object.keys(d.later||{}).length;
+  const hist  = (d.history||[]).length;
+  const admin = isAdmin(user);
+
+  zone.innerHTML = `
+    <div class="user-chip" id="userChip">
+      <div class="av" style="background:${colorFromId(user.login)}">${esc(user.login[0].toUpperCase())}</div>
+      <span class="name">${esc(user.login)}${admin ? ' 👑' : ''}</span>
+      <div class="user-menu" id="userMenu">
+        <div class="info"><b>${esc(user.login)}</b>${admin ? ' · Админ' : ''}<br>❤️ ${likes} · 🕒 ${later} · 📺 ${hist}</div>
+        <button data-go="#liked">Понравившиеся</button>
+        <button data-go="#later">Смотреть позже</button>
+        <button data-go="#history">История</button>
+        ${admin ? `<button data-go="#admin">⚙️ Админ-панель</button>` : ''}
+        <button id="menuLogout">Выйти</button>
+      </div>
+    </div>`;
+
+  document.getElementById('userChip').onclick = e => {
+    document.getElementById('userMenu').classList.toggle('open'); e.stopPropagation();
+  };
+  zone.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { location.hash = b.dataset.go; });
+  document.getElementById('menuLogout').onclick = () => { setSession(null); renderAuthZone(); render(); };
+}
+document.addEventListener('click', () => {
+  const m = document.getElementById('userMenu'); if (m) m.classList.remove('open');
+});
+
+/* =========================================================
+   МОДАЛКА
+   ========================================================= */
+const modal = document.getElementById('authModal');
+let modalMode = 'login';
+function openModal(mode){
+  modalMode = mode;
+  document.getElementById('modalTitle').textContent = mode === 'login' ? 'Вход' : 'Регистрация';
+  document.getElementById('modalHint').textContent  = mode === 'login'
+    ? 'Войди в свой аккаунт Димастуба' : 'Создай аккаунт — это займёт пару секунд';
+  document.getElementById('fSubmit').textContent    = mode === 'login' ? 'Войти' : 'Зарегистрироваться';
+  document.getElementById('switchText').textContent = mode === 'login' ? 'Нет аккаунта?' : 'Уже есть аккаунт?';
+  document.getElementById('switchLink').textContent = mode === 'login' ? 'Зарегистрироваться' : 'Войти';
+  document.getElementById('fErr').textContent = '';
+  document.getElementById('authForm').reset();
+  modal.classList.add('open');
+  setTimeout(() => document.getElementById('fLogin').focus(), 50);
+}
+function closeModal(){ modal.classList.remove('open'); }
+document.getElementById('modalClose').onclick = closeModal;
+modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+document.getElementById('switchLink').onclick = () => openModal(modalMode === 'login' ? 'register' : 'login');
+
+document.getElementById('authForm').addEventListener('submit', async e => {
+  e.preventDefault();
+  const login = document.getElementById('fLogin').value.trim();
+  const pass  = document.getElementById('fPass').value;
+  const err   = document.getElementById('fErr');
+  const btn   = document.getElementById('fSubmit');
+  err.textContent = ''; btn.disabled = true;
+  try {
+    const users = loadUsers(); const key = login.toLowerCase();
+    if (modalMode === 'register'){
+      if (!/^[a-zA-Z0-9_]{3,20}$/.test(login)){
+        err.textContent = 'Логин: 3–20 символов, латиница/цифры/подчёркивание'; return;
+      }
+      if (users[key]){ err.textContent = 'Такой логин уже занят'; return; }
+      users[key] = { passwordHash: await hashPass(pass), createdAt: Date.now() };
+      saveUsers(users); setSession({ login: key });
+      renderAuthZone(); closeModal(); render(); return;
+    }
+    const rec = users[key];
+    if (!rec){ err.textContent = 'Пользователь не найден'; return; }
+    if (await hashPass(pass) !== rec.passwordHash){ err.textContent = 'Неверный пароль'; return; }
+    setSession({ login: key });
+    renderAuthZone(); closeModal(); render();
+  } catch(ex){
+    console.error(ex); err.textContent = 'Ошибка. Попробуй ещё раз.';
+  } finally { btn.disabled = false; }
+});
+
+/* =========================================================
+   ОПЕРАЦИИ ПОЛЬЗОВАТЕЛЯ
+   ========================================================= */
+function toggleLike(login, key){
+  const d = getUserData(login);
+  if (d.likes[key]) delete d.likes[key]; else d.likes[key] = Date.now();
+  saveUserData(login, d); return !!d.likes[key];
+}
+function toggleLater(login, key){
+  const d = getUserData(login);
+  if (d.later[key]) delete d.later[key]; else d.later[key] = Date.now();
+  saveUserData(login, d); return !!d.later[key];
+}
+function toggleSub(login, channel){
+  const d = getUserData(login);
+  if (d.subs[channel]) delete d.subs[channel]; else d.subs[channel] = Date.now();
+  saveUserData(login, d); return !!d.subs[channel];
+}
+function recordHistory(login, key){
+  const d = getUserData(login);
+  d.history = d.history.filter(h => h.key !== key);
+  d.history.unshift({ key, ts: Date.now() });
+  d.history = d.history.slice(0, 50);
+  saveUserData(login, d);
+}
+function clearHistory(login){ const d = getUserData(login); d.history = []; saveUserData(login, d); }
+function clearList(login, kind){
+  const d = getUserData(login);
+  if (kind === 'liked') d.likes = {};
+  if (kind === 'later') d.later = {};
+  saveUserData(login, d);
+}
+
+/* =========================================================
+   БОКОВОЕ МЕНЮ
+   ========================================================= */
+function renderSidebar(activeRoute){
+  const user = currentUser();
+  const admin = isAdmin(user);
+  const nav = document.getElementById('sideNav');
+  const chevSvg = `<svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9l6 6 6-6"/></svg>`;
+
+  nav.innerHTML = `
+    <a class="side-link ${activeRoute==='home'?'active':''}" href="#">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M3 10.5 12 3l9 7.5V21h-6v-7H9v7H3z"/></svg></span>
+      Главная
+    </a>
+    <a class="side-link ${activeRoute==='shorts'?'active':''}" href="#shorts">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M14 4l-4 8h4l-2 8 8-10h-5l3-6z"/></svg></span>
+      Shorts
+    </a>
+    <div class="side-link ${state.sideOpen.you?'open':''}" id="togYou">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><circle cx="12" cy="10" r="3"/><path d="M6.5 18.5c1.5-2 3.2-3 5.5-3s4 1 5.5 3"/></svg></span>
+      Вы ${chevSvg}
+    </div>
+    <div class="side-nested ${state.sideOpen.you?'open':''}" id="nestYou">
+      <a class="side-sub ${activeRoute==='liked'?'active':''}" href="#liked">Понравившиеся</a>
+      <a class="side-sub ${activeRoute==='later'?'active':''}" href="#later">Смотреть позже</a>
+      <a class="side-sub ${activeRoute==='history'?'active':''}" href="#history">История</a>
+      ${admin ? `<a class="side-sub ${activeRoute==='admin'?'active':''}" href="#admin">⚙️ Админ-панель</a>` : ''}
+    </div>
+    <div class="side-link subs-pill ${state.sideOpen.subs?'open':''}" id="togSubs">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="3"/><path d="M10 9.5v5l4.5-2.5z"/></svg></span>
+      Подписки ${chevSvg}
+    </div>
+    <div class="side-nested ${state.sideOpen.subs?'open':''}" id="nestSubs">
+      <a class="side-sub ${activeRoute==='subs'?'active':''}" href="#subs">Все подписки</a>
+    </div>
+    <div class="side-link ${state.sideOpen.more?'open':''}" id="togMore">
+      <span class="ico"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="5" cy="12" r="2"/><circle cx="12" cy="12" r="2"/><circle cx="19" cy="12" r="2"/></svg></span>
+      Ещё ${chevSvg}
+    </div>
+    <div class="side-nested ${state.sideOpen.more?'open':''}" id="nestMore">
+      <div class="side-sub-wrap">
+        <a class="side-sub" href="#cat=music">
+          <span class="ico ico-red"><svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="12" r="10"/><path d="M10 8.5v7l6-3.5z" fill="#0f0f0f"/></svg></span>
+          Димастуб Music
+        </a>
+        <a class="side-sub" href="#cat=kids">
+          <span class="ico ico-red"><svg viewBox="0 0 24 24" fill="currentColor"><rect x="2" y="6" width="20" height="12" rx="4"/><path d="M10 9.5v5l4.5-2.5z" fill="#0f0f0f"/></svg></span>
+          Димастуб Детям
+        </a>
+        <a class="side-sub" href="#cat=labs">
+          <span class="ico ico-red"><svg viewBox="0 0 24 24" fill="currentColor"><path d="M9 3h6v2h-1v4l4.5 8a2 2 0 0 1-1.7 3H7.2a2 2 0 0 1-1.7-3L10 9V5H9z"/></svg></span>
+          Димастуб Labs
+        </a>
+        <a class="side-sub" href="#cat=films">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M7 5v14M17 5v14M3 9h4M17 9h4M3 15h4M17 15h4"/></svg></span>
+          Фильмы
+        </a>
+        <a class="side-sub" href="#cat=music">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M9 18V6l10-2v12"/><circle cx="7" cy="18" r="2"/><circle cx="17" cy="16" r="2"/></svg></span>
+          Музыка
+        </a>
+        <a class="side-sub" href="#cat=live">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="2.5"/><path d="M8.5 8.5a5 5 0 0 0 0 7M15.5 8.5a5 5 0 0 1 0 7M6 6a8.5 8.5 0 0 0 0 12M18 6a8.5 8.5 0 0 1 0 12"/></svg></span>
+          Трансляции
+        </a>
+        <a class="side-sub" href="#cat=trending">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M4 17l6-6 4 4 6-8"/><path d="M15 7h5v5"/></svg></span>
+          Хит-парады
+        </a>
+        <a class="side-sub" href="#cat=games">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="7" width="18" height="10" rx="4"/><path d="M7 12h4M9 10v4M16 11h.01M18 13h.01"/></svg></span>
+          Видеоигры
+        </a>
+        <a class="side-sub" href="#cat=sponsor">
+          <span class="ico"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><circle cx="12" cy="12" r="9"/><path d="M12 7l1.5 3 3.5.5-2.5 2.5.6 3.5L12 15l-3.1 1.5.6-3.5L7 10.5 10.5 10z"/></svg></span>
+          Спонсорство
+        </a>
+      </div>
+    </div>`;
+
+  document.getElementById('togYou').onclick = () => { state.sideOpen.you = !state.sideOpen.you; renderSidebar(activeRoute); };
+  document.getElementById('togSubs').onclick = () => { state.sideOpen.subs = !state.sideOpen.subs; renderSidebar(activeRoute); };
+  document.getElementById('togMore').onclick = () => { state.sideOpen.more = !state.sideOpen.more; renderSidebar(activeRoute); };
+}
+document.getElementById('burger').onclick = () => {
+  const sb = document.getElementById('sidebar');
+  if (window.innerWidth <= 900) sb.classList.toggle('mobile-open');
+  else sb.classList.toggle('collapsed');
+};
+
+/* =========================================================
+   РЕНДЕР: ГЛАВНАЯ (рекомендации Rutube)
+   ========================================================= */
+async function renderHome(){
+  app.innerHTML = `<div class="loading">Загрузка рекомендаций…</div>`;
+  try {
+    const list = await fetchPopular();
+    state.list = list;
+    if (!list.length){
+      app.innerHTML = `<div class="empty">Rutube не вернул рекомендации.</div>`;
+      return;
+    }
+    app.innerHTML = `<div class="page-head"><h2>Рекомендации Rutube</h2></div>
+                     <div class="grid">${list.map(cardHtml).join('')}</div>`;
+  } catch(e){
+    app.innerHTML = `<div class="empty">
+      Не удалось загрузить рекомендации.<br>
+      Проверь, что сервер запущен: <code>node server.js</code><br>
+      <small style="color:#666">${esc(String(e.message || e))}</small>
+    </div>`;
+  }
+}
+
+/* =========================================================
+   РЕНДЕР: КАТЕГОРИЯ
+   ========================================================= */
+async function renderCategory(cat){
+  const titles = {
+    music:'Димастуб Music', kids:'Димастуб Детям', labs:'Димастуб Labs',
+    films:'Фильмы', live:'Трансляции', trending:'Хит-парады',
+    games:'Видеоигры', sponsor:'Спонсорство', shorts:'Shorts', subs:'Подписки'
+  };
+
+  if (cat === 'subs'){
+    const u = currentUser();
+    if (!u){
+      app.innerHTML = `<div class="empty">Войди, чтобы увидеть подписки.<br>
+        <button class="btn" id="loginPrompt">Войти</button></div>`;
+      document.getElementById('loginPrompt').onclick = () => openModal('login');
+      return;
+    }
+    const subs = Object.keys(getUserData(u.login).subs || {});
+    if (!subs.length){
+      app.innerHTML = `<div class="page-head"><h2>Подписки</h2></div>
+        <div class="empty">Ты пока ни на кого не подписан.</div>`;
+      return;
+    }
+    /* Подписки ищем по названию канала через поиск */
+    app.innerHTML = `<div class="page-head"><h2>Подписки</h2></div>
+      <div class="loading">Загрузка подписок…</div>`;
+    const all = [];
+    for (const ch of subs){
+      try {
+        const j = await apiGet(`/api/search/video/?query=${encodeURIComponent(ch)}&limit=6`);
+        const items = extractList(j).map(normalizeVideo).filter(Boolean)
+                     .filter(v => v.channel.toLowerCase() === ch.toLowerCase());
+        all.push(...items);
+      } catch {}
+    }
+    state.list = all;
+    app.innerHTML = `<div class="page-head"><h2>Подписки <span class="badge">${all.length}</span></h2></div>
+      ${all.length ? `<div class="grid">${all.map(cardHtml).join('')}</div>`
+                   : `<div class="empty">Не удалось найти свежие видео подписок.</div>`}`;
+    return;
+  }
+
+  app.innerHTML = `<div class="page-head"><h2>${titles[cat] || 'Раздел'}</h2></div>
+                   <div class="loading">Загрузка…</div>`;
+  try {
+    const list = await fetchCategory(cat);
+    state.list = list;
+    app.innerHTML = `<div class="page-head"><h2>${titles[cat] || 'Раздел'}</h2></div>
+      ${list.length ? `<div class="grid">${list.map(cardHtml).join('')}</div>`
+                    : `<div class="empty">В этом разделе пока нет видео.</div>`}`;
+  } catch(e){
+    app.innerHTML = `<div class="empty">Не удалось загрузить раздел.</div>`;
+  }
+}
+
+/* =========================================================
+   РЕНДЕР: ПОИСК
+   ========================================================= */
+async function renderSearch(q){
+  app.innerHTML = `<div class="page-head"><h2>Поиск: «${esc(q)}»</h2></div>
+                   <div class="loading">Ищем на Rutube…</div>`;
+  try {
+    const list = await fetchSearch(q);
+    state.list = list;
+    app.innerHTML = `<div class="page-head"><h2>Поиск: «${esc(q)}»</h2></div>
+      ${list.length ? `<div class="grid">${list.map(cardHtml).join('')}</div>`
+                    : `<div class="empty">Ничего не нашлось на Rutube.</div>`}`;
+  } catch(e){
+    app.innerHTML = `<div class="empty">Ошибка поиска.</div>`;
+  }
+}
+
+/* =========================================================
+   РЕНДЕР: ПРОСМОТР
+   ========================================================= */
+async function renderWatch(id){
+  app.innerHTML = `<div class="loading">Загрузка видео…</div>`;
+  const video = await getVideoById(id);
+  if (!video){
+    app.innerHTML = `<div class="empty">Видео не найдено.<br>
+      <a class="btn" href="#">← На главную</a></div>`;
+    return;
+  }
+
+  const key = vkey(video);
+  const user = currentUser();
+  let liked=false, later=false, subscribed=false;
+  if (user){
+    const d = getUserData(user.login);
+    liked = !!(d.likes||{})[key];
+    later = !!(d.later||{})[key];
+    subscribed = !!(d.subs||{})[video.channel];
+  }
+
+  const comments = commentsFor(video);
+  const commentCount = effectiveCommentsCount(video);
+  const subsCount = effectiveSubs(video.channel, video);
+  const likesCount = effectiveLikes(video, liked);
+  const admin = isAdmin(user);
+
+  /* Похожие: из state.list или догружаем popular */
+  let related = (state.list || []).filter(v => v.id !== video.id).slice(0, 8);
+  if (related.length < 4){
+    try {
+      const list = await fetchPopular();
+      related = list.filter(v => v.id !== video.id).slice(0, 8);
+    } catch {}
+  }
+
+  app.innerHTML = `
+    <div class="watch">
+      <div>
+        <a class="back" href="#">← На главную</a>
+        <div class="player">
+          <iframe src="https://rutube.ru/play/embed/${esc(video.id)}/?autoplay=true"
+                  title="${esc(video.title)}"
+                  allow="clipboard-write; autoplay; encrypted-media; picture-in-picture; fullscreen"
+                  allowfullscreen></iframe>
+        </div>
+        <h1>${esc(video.title)}</h1>
+        <div class="sub">${fmtViews(video.views)}${video.date ? ' · ' + esc(video.date) : ''}</div>
+
+        <div class="channel-row">
+          ${avatarHtml(video.channel, video.channelAvatar, 40)}
+          <div>
+            <div class="ch-name">${esc(video.channel)}</div>
+            <div class="ch-subs">${fmtSubs(subsCount)}</div>
+          </div>
+          <button class="sub-btn ${subscribed?'on':''}" id="subBtn" style="margin-left:auto">
+            ${subscribed ? 'Вы подписаны' : 'Подписаться'}
+          </button>
+        </div>
+
+        <div class="actions">
+          <button class="btn ${liked?'on':''}" id="likeBtn">👍 <span id="likeCount">${fmtNum(likesCount)}</span></button>
+          <button class="btn ${later?'on':''}" id="laterBtn">🕒 Смотреть позже</button>
+          <button class="btn" id="shareBtn">↗ Поделиться</button>
+          ${admin ? `<a class="btn" href="#admin" style="background:rgba(255,0,51,.15);color:#ff5c7a">⚙️ Админ</a>` : ''}
+        </div>
+
+        ${video.desc ? `<div class="desc">${esc(video.desc)}</div>` : ''}
+
+        <div class="comments">
+          <h3>${fmtNum(commentCount)} комментариев</h3>
+          ${user ? `
+            <div class="comment-form">
+              <div class="row">
+                <input id="cmtText" placeholder="Написать комментарий…">
+                <button id="cmtSend">Отправить</button>
+              </div>
+            </div>` : `<div class="sub" style="margin-bottom:12px">Войди, чтобы оставить комментарий.</div>`}
+          <div id="commentsList">
+            ${comments.length ? comments.map(c => `
+              <div class="comment" data-id="${c.id}">
+                <div class="avatar" style="background:${colorFromId(c.author)}">${esc((c.author[0]||'?').toUpperCase())}</div>
+                <div class="body">
+                  <div class="head"><b>${esc(c.author)}</b> ${relTime(c.ts)}
+                    ${admin ? `<button class="del" data-del="${c.id}">Удалить</button>` : ''}
+                  </div>
+                  <div class="text">${esc(c.text)}</div>
+                </div>
+              </div>`).join('')
+            : `<div class="sub">Комментариев пока нет.</div>`}
+          </div>
+        </div>
+      </div>
+
+      <div>
+        <div class="sub" style="margin-bottom:10px">Похожие видео</div>
+        <div class="rel">${related.map(r => `
+          <a class="item" href="#watch=rutube:${esc(r.id)}">
+            ${thumbHtml(r)}
+            <div>
+              <div class="title">${esc(r.title)}</div>
+              <div class="sub">${esc(r.channel)}</div>
+              <div class="sub">${fmtViews(r.views)}</div>
+            </div>
+          </a>`).join('')}</div>
+      </div>
+    </div>`;
+
+  document.getElementById('likeBtn').onclick = () => {
+    const u = currentUser(); if (!u){ openModal('login'); return; }
+    const on = toggleLike(u.login, key);
+    document.getElementById('likeBtn').classList.toggle('on', on);
+    document.getElementById('likeCount').textContent = fmtNum(effectiveLikes(video, on));
+    renderAuthZone();
+  };
+  document.getElementById('laterBtn').onclick = () => {
+    const u = currentUser(); if (!u){ openModal('login'); return; }
+    const on = toggleLater(u.login, key);
+    document.getElementById('laterBtn').classList.toggle('on', on);
+    renderAuthZone();
+  };
+  document.getElementById('subBtn').onclick = () => {
+    const u = currentUser(); if (!u){ openModal('login'); return; }
+    const on = toggleSub(u.login, video.channel);
+    const btn = document.getElementById('subBtn');
+    btn.classList.toggle('on', on);
+    btn.textContent = on ? 'Вы подписаны' : 'Подписаться';
+  };
+  document.getElementById('shareBtn').onclick = async () => {
+    const url = officialUrl(video);
+    const ok = await copyText(url);
+    showToast(ok ? 'Ссылка скопирована: ' + url : 'Ссылка: ' + url, url);
+  };
+
+  const sendBtn = document.getElementById('cmtSend');
+  if (sendBtn){
+    sendBtn.onclick = () => {
+      const u = currentUser(); if (!u) return;
+      const inp = document.getElementById('cmtText');
+      const text = inp.value.trim(); if (!text) return;
+      const all = loadComments();
+      if (!all[key]) all[key] = [];
+      all[key].unshift({ id:'c'+Date.now()+Math.random().toString(36).slice(2,6),
+        author:u.login, text, ts:Date.now() });
+      saveComments(all); renderWatch(video.id);
+    };
+  }
+  app.querySelectorAll('[data-del]').forEach(b => {
+    b.onclick = () => {
+      const all = loadComments();
+      all[key] = (all[key] || []).filter(c => c.id !== b.dataset.del);
+      saveComments(all); renderWatch(video.id);
+    };
+  });
+
+  if (user) recordHistory(user.login, key);
+}
+
+/* =========================================================
+   СПИСКИ ПОЛЬЗОВАТЕЛЯ (лайки / позже / история)
+   ========================================================= */
+async function renderList(kind){
+  const user = currentUser();
+  if (!user){
+    app.innerHTML = `<div class="empty">Войди в аккаунт, чтобы видеть этот раздел.<br>
+      <button class="btn" id="loginPrompt">Войти</button></div>`;
+    document.getElementById('loginPrompt').onclick = () => openModal('login');
+    return;
+  }
+  const d = getUserData(user.login);
+  let items, title, emptyText;
+  if (kind === 'liked'){
+    items = Object.entries(d.likes||{}).map(([k, ts]) => ({key:k, ts}));
+    title = 'Понравившиеся'; emptyText = 'Ты ещё не лайкнул ни одного видео.';
+  } else if (kind === 'later'){
+    items = Object.entries(d.later||{}).map(([k, ts]) => ({key:k, ts}));
+    title = 'Смотреть позже'; emptyText = 'Список пуст. Добавляй видео кнопкой 🕒.';
+  } else {
+    items = (d.history||[]).slice();
+    title = 'История просмотров'; emptyText = 'Ты ещё ничего не смотрел.';
+  }
+
+  const clearBtn = items.length
+    ? (kind === 'history' ? `<button id="clearBtn">Очистить историю</button>`
+                          : `<button id="clearBtn">Очистить список</button>`)
+    : '';
+  const head = `<div class="page-head">
+    <h2>${title}${items.length ? `<span class="badge">${items.length}</span>` : ''}</h2>
+    <div class="actions-row">${clearBtn}</div>
+  </div>`;
+
+  if (!items.length){
+    app.innerHTML = head + `<div class="empty">${emptyText}</div>`;
+    return;
+  }
+
+  app.innerHTML = head + `<div class="loading">Загрузка видео…</div>`;
+  const videos = (await Promise.all(items.map(async it => {
+    const id = it.key.replace(/^rutube:/, '');
+    const v = await getVideoById(id);
+    return v ? { ts: it.ts, video: v } : null;
+  }))).filter(Boolean);
+
+  if (!videos.length){
+    app.innerHTML = head + `<div class="empty">Видео из списка недоступны.</div>`;
+    return;
+  }
+
+  app.innerHTML = head + `<div class="grid">${videos.map(it => {
+    const extra = kind === 'history'
+      ? 'Просмотрено ' + relTime(it.ts)
+      : fmtViews(it.video.views) + (it.video.date ? ' · ' + esc(it.video.date) : '');
+    return cardHtml(it.video, extra);
+  }).join('')}</div>`;
+
+  document.getElementById('clearBtn').onclick = () => {
+    if (kind === 'history') clearHistory(user.login);
+    else clearList(user.login, kind);
+    renderAuthZone(); renderList(kind);
+  };
+}
+
+/* =========================================================
+   АДМИН-ПАНЕЛЬ
+   ========================================================= */
+async function renderAdmin(){
+  const user = currentUser();
+  if (!isAdmin(user)){
+    app.innerHTML = `<div class="empty">⛔ Доступ только для администратора <b>treyz</b>.<br>
+      Войди под логином treyz.</div>`;
+    return;
+  }
+
+  let list = state.list || [];
+  if (!list.length){
+    app.innerHTML = `<div class="page-head"><h2>⚙️ Админ-панель <span class="badge red">treyz</span></h2></div>
+      <div class="loading">Загрузка списка видео…</div>`;
+    try { list = await fetchPopular(); state.list = list; } catch {}
+  }
+
+  const adm = loadAdmin();
+  const allComments = loadComments();
+
+  app.innerHTML = `
+    <div class="page-head">
+      <h2>⚙️ Админ-панель <span class="badge red">treyz</span></h2>
+      <div class="actions-row">
+        <button id="admResetAll">Сбросить все оверрайды</button>
+      </div>
+    </div>
+    <div class="sub" style="margin-bottom:16px">
+      Показаны видео из текущего списка (${list.length}). Здесь можно задать количество
+      лайков, подписчиков и комментариев, а также управлять комментариями.
+    </div>
+    <div class="admin-grid">
+      ${list.map(v => {
+        const key = vkey(v);
+        const ov = (adm.videos && adm.videos[key]) || {};
+        const chOv = (adm.channels && adm.channels[v.channel]) || {};
+        const likesVal = typeof ov.likes === 'number' ? ov.likes : baseLikes(v);
+        const subsVal = typeof chOv.subs === 'number' ? chOv.subs :
+                        (typeof ov.subs === 'number' ? ov.subs : baseSubs(v));
+        const cmtVal = typeof ov.commentsCount === 'number' ? ov.commentsCount : (allComments[key]||[]).length;
+        const listCmt = allComments[key] || [];
+
+        return `<div class="admin-card" data-key="${esc(key)}" data-vid="${esc(v.id)}" data-ch="${esc(v.channel)}">
+          <h3>${esc(v.title)}</h3>
+          <div class="src">${esc(v.channel)} · ID: ${esc(v.id)}</div>
+          <div class="admin-fields">
+            <div class="admin-field">
+              <label>Лайки</label>
+              <input type="number" min="0" step="1" data-f="likes" value="${likesVal}">
+            </div>
+            <div class="admin-field">
+              <label>Подписчики (${esc(v.channel)})</label>
+              <input type="number" min="0" step="1" data-f="subs" value="${subsVal}">
+            </div>
+            <div class="admin-field">
+              <label>Комментарии (счётчик)</label>
+              <input type="number" min="0" step="1" data-f="commentsCount" value="${cmtVal}">
+            </div>
+          </div>
+          <div class="admin-actions">
+            <button class="primary" data-save>Сохранить</button>
+            <button data-reset>Сбросить</button>
+            <button class="danger" data-wipe-cmt>Удалить все комменты</button>
+          </div>
+          <div class="admin-comments">
+            <div class="sub">Реальные комментарии (${listCmt.length})</div>
+            <div class="mini-list">
+              ${listCmt.map(c => `<div class="mini-item">
+                <span><b>${esc(c.author)}:</b> ${esc(c.text)}</span>
+                <button data-del-cmt="${c.id}">✕</button>
+              </div>`).join('') || '<div class="sub">пусто</div>'}
+            </div>
+            <div class="add-row" style="display:flex;gap:8px;margin-top:8px;flex-wrap:wrap">
+              <input data-new-author placeholder="Автор" value="treyz"
+                     style="flex:1;min-width:140px;background:#0f0f0f;border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:8px;outline:none;font-size:13px">
+              <input data-new-text placeholder="Текст комментария"
+                     style="flex:1;min-width:140px;background:#0f0f0f;border:1px solid var(--line);color:var(--text);padding:8px 10px;border-radius:8px;outline:none;font-size:13px">
+              <button data-add-cmt
+                     style="background:#272727;border:none;color:var(--text);padding:8px 14px;border-radius:8px;cursor:pointer;font-size:13px">Добавить</button>
+            </div>
+          </div>
+        </div>`;
+      }).join('')}
+    </div>`;
+
+  app.querySelectorAll('.admin-card').forEach(card => {
+    const key = card.dataset.key;
+    const vid = card.dataset.vid;
+    const ch  = card.dataset.ch;
+
+    card.querySelector('[data-save]').onclick = () => {
+      const admNow = loadAdmin();
+      const likes = Number(card.querySelector('[data-f="likes"]').value);
+      const subs  = Number(card.querySelector('[data-f="subs"]').value);
+      const cmts  = Number(card.querySelector('[data-f="commentsCount"]').value);
+
+      if (!admNow.videos[key]) admNow.videos[key] = {};
+      admNow.videos[key].likes = likes;
+      admNow.videos[key].commentsCount = cmts;
+      if (!admNow.channels[ch]) admNow.channels[ch] = {};
+      admNow.channels[ch].subs = subs;
+      saveAdmin(admNow);
+      showToast('Сохранено для ' + vid.slice(0,8) + '…');
+    };
+
+    card.querySelector('[data-reset]').onclick = () => {
+      const admNow = loadAdmin();
+      delete admNow.videos[key];
+      if (admNow.channels[ch]) delete admNow.channels[ch];
+      saveAdmin(admNow);
+      renderAdmin();
+    };
+
+    card.querySelector('[data-wipe-cmt]').onclick = () => {
+      const all = loadComments(); all[key] = []; saveComments(all); renderAdmin();
+    };
+
+    card.querySelector('[data-add-cmt]').onclick = () => {
+      const author = card.querySelector('[data-new-author]').value.trim() || 'treyz';
+      const text = card.querySelector('[data-new-text]').value.trim();
+      if (!text) return;
+      const all = loadComments();
+      if (!all[key]) all[key] = [];
+      all[key].unshift({ id:'c'+Date.now()+Math.random().toString(36).slice(2,6),
+        author, text, ts:Date.now() });
+      saveComments(all); renderAdmin();
+    };
+
+    card.querySelectorAll('[data-del-cmt]').forEach(b => {
+      b.onclick = () => {
+        const all = loadComments();
+        all[key] = (all[key] || []).filter(c => c.id !== b.dataset.delCmt);
+        saveComments(all); renderAdmin();
+      };
+    });
+  });
+
+  document.getElementById('admResetAll').onclick = () => {
+    if (!confirm('Сбросить все админ-оверрайды?')) return;
+    saveAdmin({ videos:{}, channels:{} });
+    renderAdmin();
+  };
+}
+
+/* =========================================================
+   РОУТИНГ
+   ========================================================= */
+function parseRoute(){
+  const h = location.hash.slice(1);
+  if (!h) return { name:'home' };
+  if (h === 'liked') return { name:'liked' };
+  if (h === 'later') return { name:'later' };
+  if (h === 'history') return { name:'history' };
+  if (h === 'admin') return { name:'admin' };
+  if (h === 'shorts') return { name:'cat', cat:'shorts' };
+  if (h === 'subs') return { name:'cat', cat:'subs' };
+  if (h.startsWith('cat=')) return { name:'cat', cat:h.slice(4) };
+  if (h.startsWith('search=')) return { name:'search', query:decodeURIComponent(h.slice(7)) };
+  if (h.startsWith('watch=rutube:')) return { name:'watch', id:h.slice('watch=rutube:'.length) };
+  if (h.startsWith('watch=')){
+    const rest = h.slice(6);
+    if (rest.startsWith('rutube:')) return { name:'watch', id: rest.slice(7) };
+    return { name:'watch', id: rest };
+  }
+  return { name:'home' };
+}
+
+function render(){
+  const route = parseRoute();
+  if (route.name === 'watch') renderWatch(route.id);
+  else if (route.name === 'liked') renderList('liked');
+  else if (route.name === 'later') renderList('later');
+  else if (route.name === 'history') renderList('history');
+  else if (route.name === 'admin') renderAdmin();
+  else if (route.name === 'search') renderSearch(route.query);
+  else if (route.name === 'cat') renderCategory(route.cat);
+  else renderHome();
+
+  renderSidebar(route.name === 'cat' ? 'home' : route.name);
+  window.scrollTo(0, 0);
+  document.getElementById('sidebar').classList.remove('mobile-open');
+}
+window.addEventListener('hashchange', render);
+
+/* =========================================================
+   ПОИСК
+   ========================================================= */
+document.getElementById('searchForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const q = document.getElementById('searchInput').value.trim();
+  if (!q){ location.hash = ''; return; }
+  location.hash = '#search=' + encodeURIComponent(q);
+});
+
+/* =========================================================
+   СТАРТ
+   ========================================================= */
+renderAuthZone();
+render();
+</script>
+</body>
+</html>
